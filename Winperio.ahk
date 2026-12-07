@@ -400,8 +400,11 @@ EditSelectedItem:
 	resetEditGui(w.SequenceID)
 	GuiControl,, EditTitleLabel, Edit
 	GuiControl,, activeTitle, % w.Title
-	GuiControl,, EditDispClass, % w.Class
-	GuiControl,, EditDispProc, % w.Process
+	GuiControl,, activeClass, % w.Class
+	GuiControl,, activeProcess, % w.Process
+	GuiControl,, cbxActiveTitle, % w.UseTitle
+	GuiControl,, cbxActiveClass, % w.UseClass
+	GuiControl,, cbxActiveProcess, % w.UseProcess
 	GuiControl,, txtOptionalName, % w.Name
 	GuiControl,, currentWindowFullTitle, % w.Pattern
 	GuiControl,, EditDispX, % w.XCoord
@@ -417,12 +420,21 @@ EditSelectedItem:
 EditSave:
 {
 	Gui, _Edit_:Default
+	GuiControlGet, savedTitle,, activeTitle, Text
+	GuiControlGet, savedClass,, activeClass, Text
+	GuiControlGet, savedProcess,, activeProcess, Text
 	Gui, Submit
 	selectMode := 0
 	IniRead, profile, %config%, Settings, ActiveProfile, % ""
 	IniWrite, % profile, %config%, % txtCurrentSeqId, Profile
 	IniWrite, % txtOptionalName, %config%, % txtCurrentSeqId, Name
 	IniWrite, % currentWindowFullTitle, %config%, % txtCurrentSeqId, Pattern
+	IniWrite, % savedTitle, %config%, % txtCurrentSeqId, Title
+	IniWrite, % savedClass, %config%, % txtCurrentSeqId, Class
+	IniWrite, % savedProcess, %config%, % txtCurrentSeqId, Process
+	IniWrite, % cbxActiveTitle, %config%, % txtCurrentSeqId, UseTitle
+	IniWrite, % cbxActiveClass, %config%, % txtCurrentSeqId, UseClass
+	IniWrite, % cbxActiveProcess, %config%, % txtCurrentSeqId, UseProcess
 	IniWrite, % EditDispX, %config%, % txtCurrentSeqId, X
 	IniWrite, % EditDispY, %config%, % txtCurrentSeqId, Y
 	IniWrite, % EditDispW, %config%, % txtCurrentSeqId, W
@@ -541,18 +553,16 @@ UseIdentifierCheckboxChanged:
 	Gui, Submit, NoHide
 	GuiControlGet, t,, activeTitle, Text
 	GuiControlGet, c,, activeClass, Text
-	GuiControlGet, e,, activeExe, Text
-	tempWin := t ; " ahk_class " c " ahk_exe " e
-	Log.Write("tempWin: " tempWin)
-	WinActivate, % tempWin
-
-	; if (cbxActiveTitle == 0) {
-	; 	GuiControlGet, thisTxt,, activeTitle
-	; 	Log.Write("activeTitle: " thisTxt)
-	; 	newTxt := RegExReplace(currentWindowFullTitle, "i)" regExEsc(thisTxt), "")
-	; 	Log.Write("Replaced: " newTxt)
-	; 	GuiControl,, currentWindowFullTitle, % newTxt
-	; }
+	GuiControlGet, p,, activeProcess, Text
+	newPattern := ""
+	if (cbxActiveTitle)
+		newPattern .= t
+	if (cbxActiveClass)
+		newPattern .= " ahk_class " c
+	if (cbxActiveProcess)
+		newPattern .= " ahk_exe " p
+	newPattern := regExEsc(Trim(newPattern))
+	GuiControl,, currentWindowFullTitle, % newPattern
 	return
 }
 
@@ -920,10 +930,13 @@ resetEditGui(cSeqId) {
 	GuiControl,, txtCurrentSeqId, % cSeqId
 	GuiControl,, EditTitleLabel
 	GuiControl,, txtOptionalName
-	GuiControl,, EditDispWin
-	GuiControl,, EditDispClass
-	GuiControl,, EditDispProc
-	; GuiControl,, 
+	GuiControl,, activeTitle
+	GuiControl,, activeClass
+	GuiControl,, activeProcess
+	GuiControl,, cbxActiveTitle, 1
+	GuiControl,, cbxActiveClass, 1
+	GuiControl,, cbxActiveProcess, 1
+	; GuiControl,,
 	GuiControl,, currentWindowFullTitle
 	GuiControl,, EditDispX
 	GuiControl,, EditDispY
@@ -975,6 +988,12 @@ getSavedWindows() {
 			IniRead, pro, %config%, %seq%, Profile, % " "
 			IniRead, name, %config%, %seq%, Name, % " "
 			IniRead, pat, %config%, %seq%, Pattern, % " "
+			IniRead, t, %config%, %seq%, Title, % ""
+			IniRead, c, %config%, %seq%, Class, % ""
+			IniRead, p, %config%, %seq%, Process, % ""
+			IniRead, useTitle, %config%, %seq%, UseTitle, 1
+			IniRead, useClass, %config%, %seq%, UseClass, 1
+			IniRead, useProcess, %config%, %seq%, UseProcess, 1
 			IniRead, x, %config%, 	%seq%, X
 			IniRead, y, %config%, 	%seq%, Y
 			IniRead, w, %config%, 	%seq%, W
@@ -982,7 +1001,8 @@ getSavedWindows() {
 			IniRead, aot, %config%, %seq%, AlwaysOnTop, 0
 			IniRead, isPaused, %config%, %seq%, IsPaused, 0
 			IniRead, IgnoreBlankTitles, %config%, %seq%, IgnoreBlankTitles, 0
-			win := new Window(seq, pro, name, pat, t, c, p, x, y, w, h, m, aot, isPaused, IgnoreBlankTitles)
+			m := ""
+			win := new Window(seq, pro, name, pat, t, c, p, x, y, w, h, m, aot, isPaused, IgnoreBlankTitles, useTitle, useClass, useProcess)
 			wa[win.SequenceID] := win
 		}
 	}
