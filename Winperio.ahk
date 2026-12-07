@@ -988,12 +988,18 @@ getSavedWindows() {
 			IniRead, pro, %config%, %seq%, Profile, % " "
 			IniRead, name, %config%, %seq%, Name, % " "
 			IniRead, pat, %config%, %seq%, Pattern, % " "
-			IniRead, t, %config%, %seq%, Title, % ""
-			IniRead, c, %config%, %seq%, Class, % ""
-			IniRead, p, %config%, %seq%, Process, % ""
+			IniRead, t, %config%, %seq%, Title, % " "
+			IniRead, c, %config%, %seq%, Class, % " "
+			IniRead, p, %config%, %seq%, Process, % " "
 			IniRead, useTitle, %config%, %seq%, UseTitle, 1
 			IniRead, useClass, %config%, %seq%, UseClass, 1
 			IniRead, useProcess, %config%, %seq%, UseProcess, 1
+			if (Trim(t) == "")
+				useTitle := 0
+			if (Trim(c) == "")
+				useClass := 0
+			if (Trim(p) == "")
+				useProcess := 0
 			IniRead, x, %config%, 	%seq%, X
 			IniRead, y, %config%, 	%seq%, Y
 			IniRead, w, %config%, 	%seq%, W
