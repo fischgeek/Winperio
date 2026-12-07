@@ -1,7 +1,7 @@
 #SingleInstance, Force
 #Persistent
-fileVersion = 3.0.18
-;@Ahk2Exe-SetFileVersion 3.0.18
+fileVersion = 3.0.19
+;@Ahk2Exe-SetFileVersion 3.0.19
 ;@Ahk2Exe-SetProductVersion 3
 ;@Ahk2Exe-SetName Winperio
 ;@Ahk2Exe-SetProductName Winperio
@@ -103,20 +103,20 @@ ProfileWinArray := getProfileWinArray(sets.ActiveProfile)
 	Gui, Font, s10, Segoe UI
 
 	Gui, Add, Text, Section xm w20, X:
-	Gui, Add, Edit, ys-4 w90 gEditWinXCoordChanged
-	Gui, Add, UpDown, vEditdispX gEditWinXCoordChanged 0x80 Range-2147483648-2147483647
+	Gui, Add, Edit, ys-4 w90 vEditdispX gEditWinXCoordChanged
+	Gui, Add, UpDown, gEditWinXCoordChanged 0x80 Range-2147483648-2147483647
 
 	Gui, Add, Text, Section xm w20, Y:
-	Gui, Add, Edit, ys-4 w90 gEditWinYCoordChanged
-	Gui, Add, UpDown, vEditdispY gEditWinYCoordChanged 0x80 Range-2147483648-2147483647
+	Gui, Add, Edit, ys-4 w90 vEditdispY gEditWinYCoordChanged
+	Gui, Add, UpDown, gEditWinYCoordChanged 0x80 Range-2147483648-2147483647
 
 	Gui, Add, Text, Section xm w20, W:
-	Gui, Add, Edit, ys-4 w90 gEditWinWCoordChanged
-	Gui, Add, UpDown, vEditdispW gEditWinWCoordChanged 0x80 Range-2147483648-2147483647
+	Gui, Add, Edit, ys-4 w90 vEditdispW gEditWinWCoordChanged
+	Gui, Add, UpDown, gEditWinWCoordChanged 0x80 Range-2147483648-2147483647
 
 	Gui, Add, Text, Section xm w20, H:
-	Gui, Add, Edit, ys-4 w90 gEditWinHCoordChanged
-	Gui, Add, UpDown, vEditdispH gEditWinHCoordChanged 0x80 Range-2147483648-2147483647
+	Gui, Add, Edit, ys-4 w90 vEditdispH gEditWinHCoordChanged
+	Gui, Add, UpDown, gEditWinHCoordChanged 0x80 Range-2147483648-2147483647
 
 	Gui, Font, s12, Segoe UI
 	Gui, Add, Text, xm, % "Options"
