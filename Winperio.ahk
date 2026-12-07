@@ -19,25 +19,25 @@ fileVersion = 3.0.17
 admin()
 
 FileCreateDir, %A_ScriptDir%/assets
-FileInstall, assets/new.png, assets/new.png, 1
 
 #Include %A_ScriptDir%\lib\class_log.ahk
 #Include %A_ScriptDir%\lib\class_utils.ahk
 #Include %A_ScriptDir%\lib\class_window.ahk
 #Include %A_ScriptDir%\lib\class_imagebutton.ahk
 #Include %A_ScriptDir%\lib\class_settings.ahk
+#Include %A_ScriptDir%\lib\class_guid.ahk
+#Include %A_ScriptDir%\lib\autoxywh.ahk
 
 SetBatchLines, -1
 SetTitleMatchMode, 2
 sets := new Settings()
 config := sets.ConfigFile
+migrateSequenceIdsToSimple()
 SysGet, monCount, MonitorCount
 WinArray := getSavedWindows()
 ProfileWinArray := getProfileWinArray(sets.ActiveProfile)
 ; editBtn := new ImageButton("btnEdit", "Static2", "edit.png")
 ; remove := new ImageButton("btnRemove", "Static2", "remove.png")
-addNew := new ImageButton("btnAddNew", "Static2", "new.png")
-imgButtons := {"new":addNew, "remove":remove, "edit":editBtn}
 { ; main gui
 	imgListId := IL_Create(4)
 	IL_Add(imgListId, "assets/play.ico")
@@ -50,11 +50,10 @@ imgButtons := {"new":addNew, "remove":remove, "edit":editBtn}
 	Gui, Font, s15, Segoe UI
 	Gui, Add, Text, Section w855, Winperio
 	Gui, Font, s9, Segoe UI
-	; Gui, Add, Button, w50 ym gShowAddNew vbtnAddNew, Add
+	Gui, Add, Button, w30 ym gShowAddNew vbtnAddNew, +
 	; Gui, Add, Picture, w30 h30 ys gEdit vbtnEdit, % imgButtons["edit"].path
 	; Gui, Add, Picture, w30 h30 ys gRemove vbtnRemove, % imgButtons["remove"].path
-	Gui, Add, Picture, w30 h30 ys gShowAddNew vbtnAddNew, % imgButtons["new"].path
-	Gui, Add, ListView, Section xm r15 AltSubmit gSelectedItem vListSelection w%defaultWidth%, ID|Name|Pattern|X|Y|W|H
+	Gui, Add, ListView, Section xm r15 AltSubmit gSelectedItem vListSelection w%defaultWidth%, ID|Name|Pattern|X|Y|W|H|AOT
 	Gui, Add, Text, xm vlblCurrentProfile w500, % "Current Profile: " sets.ActiveProfile
 	; Gui, Add, Button, Section Disabled gRemove vbtnRemove, Remove
 	; Gui, Add, Button, ys wp Disabled gEdit vbtnEdit, Edit
@@ -97,7 +96,7 @@ imgButtons := {"new":addNew, "remove":remove, "edit":editBtn}
 
 	Gui, Add, Checkbox, Section xm vcbxIgnoreBlankTitles, Ignore blank titles
 
-	Gui, Add, Edit, x400 y0 w100 vtxtCurrentSeqId
+	Gui, Add, Edit, x400 y0 w100 vtxtCurrentSeqId Hidden
 
 	Gui, Font, s12, Segoe UI
 	Gui, Add, Text, xm, % "Coordinates"
@@ -123,7 +122,7 @@ imgButtons := {"new":addNew, "remove":remove, "edit":editBtn}
 	Gui, Add, Text, xm, % "Options"
 	Gui, Font, s10, Segoe UI
 
-	Gui, Add, Checkbox, Section xm vcbxAlwaysOnTop Disabled, Always on top
+	Gui, Add, Checkbox, Section xm vcbxAlwaysOnTop, Always on top
 
 	Gui, Add, Text, xm r2
 	Gui, Add, Button, Section xm w60 gEditSave vbtnEditSave, Save
@@ -178,14 +177,13 @@ if (A_IsAdmin) {
 }
 mainWindowTitle := "Winperio" isAdminFlag
 Gui, Show, AutoSize Center, % mainWindowTitle
-WinGet, winperioHwnd, ID, Winperio
 SetTimer, GetActiveWin, 1000
 SetTimer, WatchWin, 1000
 SetTimer, WatchWin, Off
-SetTimer, GetMouse, 100
 ;~ SetTimer, CheckVersion, 100
 ;~ gosub, DataFetch
 RegRead, isRunningOnStartup, HKCU, % "Software\Microsoft\Windows\CurrentVersion\Run", % "Winperio"
+startToggle := (isRunningOnStartup != "") ? "on" : "off"
 if (isRunningOnStartup != "") {
 	Menu, FileMenu, Check, Run on startup
 }
@@ -379,7 +377,7 @@ TogglePause:
 ShowAddNew:
 {
 	Gui, _Edit_:Default
-	newId := Utils.SmallGuid()
+	newId := getNextId()
 	resetEditGui(newId)
 	GuiControl,, EditTitleLabel, Add
 	Gui, Show, AutoSize Center, Winperio - Add
@@ -398,8 +396,12 @@ EditSelectedItem:
 	resetEditGui(w.SequenceID)
 	GuiControl,, EditTitleLabel, Edit
 	GuiControl,, activeTitle, % w.Title
-	GuiControl,, EditDispClass, % w.Class
-	GuiControl,, EditDispProc, % w.Process
+	GuiControl,, activeClass, % w.Class
+	GuiControl,, activeProcess, % w.Process
+	GuiControl,, cbxActiveTitle, % w.UseTitle
+	GuiControl,, cbxActiveClass, % w.UseClass
+	GuiControl,, cbxActiveProcess, % w.UseProcess
+	GuiControl,, cbxAlwaysOnTop, % w.AlwaysOnTop
 	GuiControl,, txtOptionalName, % w.Name
 	GuiControl,, currentWindowFullTitle, % w.Pattern
 	GuiControl,, EditDispX, % w.XCoord
@@ -415,12 +417,25 @@ EditSelectedItem:
 EditSave:
 {
 	Gui, _Edit_:Default
+	GuiControlGet, savedTitle,, activeTitle, Text
+	GuiControlGet, savedClass,, activeClass, Text
+	GuiControlGet, savedProcess,, activeProcess, Text
 	Gui, Submit
 	selectMode := 0
+	existingMatch := findItemByPattern(currentWindowFullTitle)
+	if (existingMatch && existingMatch.SequenceID != txtCurrentSeqId) {
+		txtCurrentSeqId := existingMatch.SequenceID
+	}
 	IniRead, profile, %config%, Settings, ActiveProfile, % ""
 	IniWrite, % profile, %config%, % txtCurrentSeqId, Profile
 	IniWrite, % txtOptionalName, %config%, % txtCurrentSeqId, Name
 	IniWrite, % currentWindowFullTitle, %config%, % txtCurrentSeqId, Pattern
+	IniWrite, % savedTitle, %config%, % txtCurrentSeqId, Title
+	IniWrite, % savedClass, %config%, % txtCurrentSeqId, Class
+	IniWrite, % savedProcess, %config%, % txtCurrentSeqId, Process
+	IniWrite, % cbxActiveTitle, %config%, % txtCurrentSeqId, UseTitle
+	IniWrite, % cbxActiveClass, %config%, % txtCurrentSeqId, UseClass
+	IniWrite, % cbxActiveProcess, %config%, % txtCurrentSeqId, UseProcess
 	IniWrite, % EditDispX, %config%, % txtCurrentSeqId, X
 	IniWrite, % EditDispY, %config%, % txtCurrentSeqId, Y
 	IniWrite, % EditDispW, %config%, % txtCurrentSeqId, W
@@ -539,18 +554,16 @@ UseIdentifierCheckboxChanged:
 	Gui, Submit, NoHide
 	GuiControlGet, t,, activeTitle, Text
 	GuiControlGet, c,, activeClass, Text
-	GuiControlGet, e,, activeExe, Text
-	tempWin := t ; " ahk_class " c " ahk_exe " e
-	Log.Write("tempWin: " tempWin)
-	WinActivate, % tempWin
-
-	; if (cbxActiveTitle == 0) {
-	; 	GuiControlGet, thisTxt,, activeTitle
-	; 	Log.Write("activeTitle: " thisTxt)
-	; 	newTxt := RegExReplace(currentWindowFullTitle, "i)" regExEsc(thisTxt), "")
-	; 	Log.Write("Replaced: " newTxt)
-	; 	GuiControl,, currentWindowFullTitle, % newTxt
-	; }
+	GuiControlGet, p,, activeProcess, Text
+	newPattern := ""
+	if (cbxActiveTitle)
+		newPattern .= t
+	if (cbxActiveClass)
+		newPattern .= " ahk_class " c
+	if (cbxActiveProcess)
+		newPattern .= " ahk_exe " p
+	newPattern := regExEsc(Trim(newPattern))
+	GuiControl,, currentWindowFullTitle, % newPattern
 	return
 }
 
@@ -615,7 +628,7 @@ SaveCoords:
 		MsgBox, 4144, Winperio 2.0, % "Please create a profile first before adding to Winperio.`n`nYou can create a profile by going to the Profiles menu and selecting ""Manage Profiles"""
 		return
 	}
-	sequence := new Guid().Small
+	sequence := new Guid().SmallGuid()
 	if (sequence == "") {
 		MsgBox, No sequence!
 		ExitApp
@@ -661,6 +674,7 @@ saveNewCoords(win) {
 ; timers
 GetActiveWin:
 {
+	Critical
 	wasShift := GetKeyState("LShift", "P")
 	if (GetKeyState("LButton")) {
 		return
@@ -696,7 +710,7 @@ GetActiveWin:
 					} else if (t == "" && !v.IgnoreBlankTitles) {
 						WinMove, % "ahk_id " id,, v.XCoord, v.YCoord, v.Width, v.Height
 					}
-					; WinSet, AlwaysOnTop, % v.AlwaysOnTop, % "ahk_id " id
+					WinSet, AlwaysOnTop, % v.AlwaysOnTop, % "ahk_id " id
 				}
 			}
 		}
@@ -918,10 +932,14 @@ resetEditGui(cSeqId) {
 	GuiControl,, txtCurrentSeqId, % cSeqId
 	GuiControl,, EditTitleLabel
 	GuiControl,, txtOptionalName
-	GuiControl,, EditDispWin
-	GuiControl,, EditDispClass
-	GuiControl,, EditDispProc
-	; GuiControl,, 
+	GuiControl,, activeTitle
+	GuiControl,, activeClass
+	GuiControl,, activeProcess
+	GuiControl,, cbxActiveTitle, 1
+	GuiControl,, cbxActiveClass, 1
+	GuiControl,, cbxActiveProcess, 1
+	GuiControl,, cbxAlwaysOnTop, 0
+	; GuiControl,,
 	GuiControl,, currentWindowFullTitle
 	GuiControl,, EditDispX
 	GuiControl,, EditDispY
@@ -949,6 +967,15 @@ findItemByTitle(t) {
 	}
 	return 0
 }
+findItemByPattern(pat) {
+	global WinArray
+	for k, v in WinArray {
+		if (v.Pattern == pat) {
+			return v
+		}
+	}
+	return 0
+}
 m(msg) {
 	MsgBox, 4096,, %msg%
 }
@@ -962,6 +989,62 @@ getProfileWinArray(profile) {
 	}
 	return o
 }
+getNextId() {
+	global config
+	IniRead, sections, %config%
+	maxId := 0
+	Loop, Parse, sections, `n
+	{
+		seq := A_LoopField
+		if (seq = "Settings")
+			continue
+		if seq is integer
+		{
+			if (seq > maxId)
+				maxId := seq
+		}
+	}
+	return maxId + 1
+}
+migrateSequenceIdsToSimple() {
+	global config
+	IniRead, sections, %config%
+	toMigrate := []
+	Loop, Parse, sections, `n
+	{
+		seq := A_LoopField
+		if (seq = "Settings")
+			continue
+		isInt := false
+		if seq is integer
+			isInt := true
+		if !isInt
+			toMigrate.Push(seq)
+	}
+	if (toMigrate.Length() = 0)
+		return
+	FileCopy, % config, % config ".bak-" A_Now, 1
+	nextId := getNextId()
+	for idx, oldSeq in toMigrate
+	{
+		IniRead, sectionDump, %config%, %oldSeq%
+		newSeq := nextId
+		nextId += 1
+		Loop, Parse, sectionDump, `n, `r
+		{
+			kv := A_LoopField
+			if (kv = "")
+				continue
+			pos := InStr(kv, "=")
+			if (pos = 0)
+				continue
+			key := SubStr(kv, 1, pos - 1)
+			val := SubStr(kv, pos + 1)
+			IniWrite, % val, %config%, %newSeq%, %key%
+		}
+		IniDelete, %config%, %oldSeq%
+	}
+}
 getSavedWindows() {
 	global config, Window
 	IniRead, sections, %config%
@@ -973,6 +1056,18 @@ getSavedWindows() {
 			IniRead, pro, %config%, %seq%, Profile, % " "
 			IniRead, name, %config%, %seq%, Name, % " "
 			IniRead, pat, %config%, %seq%, Pattern, % " "
+			IniRead, t, %config%, %seq%, Title, % " "
+			IniRead, c, %config%, %seq%, Class, % " "
+			IniRead, p, %config%, %seq%, Process, % " "
+			IniRead, useTitle, %config%, %seq%, UseTitle, 1
+			IniRead, useClass, %config%, %seq%, UseClass, 1
+			IniRead, useProcess, %config%, %seq%, UseProcess, 1
+			if (Trim(t) == "")
+				useTitle := 0
+			if (Trim(c) == "")
+				useClass := 0
+			if (Trim(p) == "")
+				useProcess := 0
 			IniRead, x, %config%, 	%seq%, X
 			IniRead, y, %config%, 	%seq%, Y
 			IniRead, w, %config%, 	%seq%, W
@@ -980,7 +1075,8 @@ getSavedWindows() {
 			IniRead, aot, %config%, %seq%, AlwaysOnTop, 0
 			IniRead, isPaused, %config%, %seq%, IsPaused, 0
 			IniRead, IgnoreBlankTitles, %config%, %seq%, IgnoreBlankTitles, 0
-			win := new Window(seq, pro, name, pat, t, c, p, x, y, w, h, m, aot, isPaused, IgnoreBlankTitles)
+			m := ""
+			win := new Window(seq, pro, name, pat, t, c, p, x, y, w, h, m, aot, isPaused, IgnoreBlankTitles, useTitle, useClass, useProcess)
 			wa[win.SequenceID] := win
 		}
 	}
@@ -1003,8 +1099,9 @@ populateListView() {
 	for k, v in WinArray
 	{
 		iconx := v.IsPaused == 0 ? "Icon1" : "Icon2"
+		aotFlag := v.AlwaysOnTop ? "Yes" : ""
 		if (v.Profile == sets.ActiveProfile)
-			LV_Add(iconx, v.SequenceID, v.Name, v.Pattern, v.XCoord, v.YCoord, v.Width, v.Height)
+			LV_Add(iconx, v.SequenceID, v.Name, v.Pattern, v.XCoord, v.YCoord, v.Width, v.Height, aotFlag)
 	}
 	adjustColumnWidths()
 }
@@ -1060,25 +1157,6 @@ CheckVersion:
 	}
 	return
 }
-GetMouse:
-{
-	MouseGetPos, x, y, w, cid, 1
-	if (w = winperioHwnd) {
-		for k, v in imgButtons
-			setHover(cid,v)
-	}
-	return
-}
-setHover(cid,h) {
-	if (cid = h.ctlName and h.hover == false) {
-			GuiControl,_Main_:, % h.name, % "*w32 *h32 " h.path
-			h.hover := true
-		} else if (cid != h.ctlName and h.hover == true) {
-			GuiControl,_Main_:, % h.name, % "*w30 *h30 " h.path
-			h.hover := false
-		}
-}
-
 admin() {
 	full_command_line := DllCall("GetCommandLine", "str")
 
