@@ -26,6 +26,8 @@ FileInstall, assets/new.png, assets/new.png, 1
 #Include %A_ScriptDir%\lib\class_window.ahk
 #Include %A_ScriptDir%\lib\class_imagebutton.ahk
 #Include %A_ScriptDir%\lib\class_settings.ahk
+#Include %A_ScriptDir%\lib\class_guid.ahk
+#Include %A_ScriptDir%\lib\autoxywh.ahk
 
 SetBatchLines, -1
 SetTitleMatchMode, 2
