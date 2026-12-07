@@ -425,6 +425,10 @@ EditSave:
 	GuiControlGet, savedProcess,, activeProcess, Text
 	Gui, Submit
 	selectMode := 0
+	existingMatch := findItemByPattern(currentWindowFullTitle)
+	if (existingMatch && existingMatch.SequenceID != txtCurrentSeqId) {
+		txtCurrentSeqId := existingMatch.SequenceID
+	}
 	IniRead, profile, %config%, Settings, ActiveProfile, % ""
 	IniWrite, % profile, %config%, % txtCurrentSeqId, Profile
 	IniWrite, % txtOptionalName, %config%, % txtCurrentSeqId, Name
@@ -959,6 +963,15 @@ findItemByTitle(t) {
 	global WinArray
 	for k, v in WinArray {
 		if (v.Title == t) {
+			return v
+		}
+	}
+	return 0
+}
+findItemByPattern(pat) {
+	global WinArray
+	for k, v in WinArray {
+		if (v.Pattern == pat) {
 			return v
 		}
 	}
