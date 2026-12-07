@@ -33,6 +33,7 @@ SetBatchLines, -1
 SetTitleMatchMode, 2
 sets := new Settings()
 config := sets.ConfigFile
+migrateSequenceIdsToSimple()
 SysGet, monCount, MonitorCount
 WinArray := getSavedWindows()
 ProfileWinArray := getProfileWinArray(sets.ActiveProfile)
@@ -99,7 +100,7 @@ imgButtons := {"new":addNew, "remove":remove, "edit":editBtn}
 
 	Gui, Add, Checkbox, Section xm vcbxIgnoreBlankTitles, Ignore blank titles
 
-	Gui, Add, Edit, x400 y0 w100 vtxtCurrentSeqId
+	Gui, Add, Edit, x400 y0 w100 vtxtCurrentSeqId Hidden
 
 	Gui, Font, s12, Segoe UI
 	Gui, Add, Text, xm, % "Coordinates"
@@ -381,7 +382,7 @@ TogglePause:
 ShowAddNew:
 {
 	Gui, _Edit_:Default
-	newId := Utils.SmallGuid()
+	newId := getNextId()
 	resetEditGui(newId)
 	GuiControl,, EditTitleLabel, Add
 	Gui, Show, AutoSize Center, Winperio - Add
@@ -992,6 +993,62 @@ getProfileWinArray(profile) {
 		}
 	}
 	return o
+}
+getNextId() {
+	global config
+	IniRead, sections, %config%
+	maxId := 0
+	Loop, Parse, sections, `n
+	{
+		seq := A_LoopField
+		if (seq = "Settings")
+			continue
+		if seq is integer
+		{
+			if (seq > maxId)
+				maxId := seq
+		}
+	}
+	return maxId + 1
+}
+migrateSequenceIdsToSimple() {
+	global config
+	IniRead, sections, %config%
+	toMigrate := []
+	Loop, Parse, sections, `n
+	{
+		seq := A_LoopField
+		if (seq = "Settings")
+			continue
+		isInt := false
+		if seq is integer
+			isInt := true
+		if !isInt
+			toMigrate.Push(seq)
+	}
+	if (toMigrate.Length() = 0)
+		return
+	FileCopy, % config, % config ".bak-" A_Now, 1
+	nextId := getNextId()
+	for idx, oldSeq in toMigrate
+	{
+		IniRead, sectionDump, %config%, %oldSeq%
+		newSeq := nextId
+		nextId += 1
+		Loop, Parse, sectionDump, `n, `r
+		{
+			kv := A_LoopField
+			if (kv = "")
+				continue
+			pos := InStr(kv, "=")
+			if (pos = 0)
+				continue
+			key := SubStr(kv, 1, pos - 1)
+			val := SubStr(kv, pos + 1)
+			IniWrite, % val, %config%, %newSeq%, %key%
+		}
+		IniDelete, %config%, %oldSeq%
+	}
 }
 getSavedWindows() {
 	global config, Window
