@@ -33,3 +33,5 @@ Before relying on uncertain AHK v1 semantics, write an isolated test script and 
 ## Git
 
 Active branch: `polish-winperio`, periodically merged into `master` with `git merge --no-ff`. Commits end with the standard Claude Code co-author attribution line.
+
+**Bump the patch segment of the version on every committed change.** `Winperio.ahk` has `fileVersion = X.Y.Z` and `;@Ahk2Exe-SetFileVersion X.Y.Z` near the top (keep both in sync) — bump Z only (e.g. 3.0.18 → 3.0.19), not Y. Do it in the same commit as the change.
