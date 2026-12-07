@@ -1,7 +1,7 @@
 #SingleInstance, Force
 #Persistent
-fileVersion = 3.0.19
-;@Ahk2Exe-SetFileVersion 3.0.19
+fileVersion = 3.0.20
+;@Ahk2Exe-SetFileVersion 3.0.20
 ;@Ahk2Exe-SetProductVersion 3
 ;@Ahk2Exe-SetName Winperio
 ;@Ahk2Exe-SetProductName Winperio
@@ -512,34 +512,13 @@ CancelSelectAWindow:
 }
 
 EditWinXCoordChanged:
-{
-	Gui, _Edit_:Default
-	Gui, Submit, NoHide
-	;~ adjustWindow(selectMode, EditSelectedRowText, EditDispX, EditDispY, EditDispW, EditDispH)
-	return
-}
-
 EditWinYCoordChanged:
-{
-	Gui, _Edit_:Default
-	Gui, Submit, NoHide
-	;~ adjustWindow(selectMode, EditSelectedRowText, EditDispX, EditDispY, EditDispW, EditDispH)
-	return
-}
-
 EditWinWCoordChanged:
-{
-	Gui, _Edit_:Default
-	Gui, Submit, NoHide
-	;~ adjustWindow(selectMode, EditSelectedRowText, EditDispX, EditDispY, EditDispW, EditDispH)
-	return
-}
-
 EditWinHCoordChanged:
 {
 	Gui, _Edit_:Default
 	Gui, Submit, NoHide
-	;~ adjustWindow(selectMode, EditSelectedRowText, EditDispX, EditDispY, EditDispW, EditDispH)
+	liveResizeTarget()
 	return
 }
 
@@ -942,6 +921,23 @@ adjustWindow(sMode, win, x, y, w, h) {
 	if (sMode) {
 		;~ WinMove, %win%,, %x%, %y%, %w%, %h%
 	}
+}
+liveResizeTarget() {
+	global EditDispX, EditDispY, EditDispW, EditDispH
+	Gui, _Edit_:Default
+	GuiControlGet, t,, activeTitle, Text
+	GuiControlGet, c,, activeClass, Text
+	GuiControlGet, p,, activeProcess, Text
+	if (t == "" && c == "" && p == "")
+		return
+	winTarget := t
+	if (c != "")
+		winTarget .= " ahk_class " c
+	if (p != "")
+		winTarget .= " ahk_exe " p
+	if (!WinExist(winTarget))
+		return
+	WinMove, % winTarget,, % EditDispX, % EditDispY, % EditDispW, % EditDispH
 }
 resetEditGui(cSeqId) {
 	Gui, _Edit_:Default
