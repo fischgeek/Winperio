@@ -56,7 +56,7 @@ imgButtons := {"new":addNew, "remove":remove, "edit":editBtn}
 	; Gui, Add, Picture, w30 h30 ys gEdit vbtnEdit, % imgButtons["edit"].path
 	; Gui, Add, Picture, w30 h30 ys gRemove vbtnRemove, % imgButtons["remove"].path
 	Gui, Add, Picture, w30 h30 ys gShowAddNew vbtnAddNew, % imgButtons["new"].path
-	Gui, Add, ListView, Section xm r15 AltSubmit gSelectedItem vListSelection w%defaultWidth%, ID|Name|Pattern|X|Y|W|H
+	Gui, Add, ListView, Section xm r15 AltSubmit gSelectedItem vListSelection w%defaultWidth%, ID|Name|Pattern|X|Y|W|H|AOT
 	Gui, Add, Text, xm vlblCurrentProfile w500, % "Current Profile: " sets.ActiveProfile
 	; Gui, Add, Button, Section Disabled gRemove vbtnRemove, Remove
 	; Gui, Add, Button, ys wp Disabled gEdit vbtnEdit, Edit
@@ -125,7 +125,7 @@ imgButtons := {"new":addNew, "remove":remove, "edit":editBtn}
 	Gui, Add, Text, xm, % "Options"
 	Gui, Font, s10, Segoe UI
 
-	Gui, Add, Checkbox, Section xm vcbxAlwaysOnTop Disabled, Always on top
+	Gui, Add, Checkbox, Section xm vcbxAlwaysOnTop, Always on top
 
 	Gui, Add, Text, xm r2
 	Gui, Add, Button, Section xm w60 gEditSave vbtnEditSave, Save
@@ -405,6 +405,7 @@ EditSelectedItem:
 	GuiControl,, cbxActiveTitle, % w.UseTitle
 	GuiControl,, cbxActiveClass, % w.UseClass
 	GuiControl,, cbxActiveProcess, % w.UseProcess
+	GuiControl,, cbxAlwaysOnTop, % w.AlwaysOnTop
 	GuiControl,, txtOptionalName, % w.Name
 	GuiControl,, currentWindowFullTitle, % w.Pattern
 	GuiControl,, EditDispX, % w.XCoord
@@ -677,6 +678,7 @@ saveNewCoords(win) {
 ; timers
 GetActiveWin:
 {
+	Critical
 	wasShift := GetKeyState("LShift", "P")
 	if (GetKeyState("LButton")) {
 		return
@@ -712,7 +714,7 @@ GetActiveWin:
 					} else if (t == "" && !v.IgnoreBlankTitles) {
 						WinMove, % "ahk_id " id,, v.XCoord, v.YCoord, v.Width, v.Height
 					}
-					; WinSet, AlwaysOnTop, % v.AlwaysOnTop, % "ahk_id " id
+					WinSet, AlwaysOnTop, % v.AlwaysOnTop, % "ahk_id " id
 				}
 			}
 		}
@@ -940,6 +942,7 @@ resetEditGui(cSeqId) {
 	GuiControl,, cbxActiveTitle, 1
 	GuiControl,, cbxActiveClass, 1
 	GuiControl,, cbxActiveProcess, 1
+	GuiControl,, cbxAlwaysOnTop, 0
 	; GuiControl,,
 	GuiControl,, currentWindowFullTitle
 	GuiControl,, EditDispX
@@ -1044,8 +1047,9 @@ populateListView() {
 	for k, v in WinArray
 	{
 		iconx := v.IsPaused == 0 ? "Icon1" : "Icon2"
+		aotFlag := v.AlwaysOnTop ? "Yes" : ""
 		if (v.Profile == sets.ActiveProfile)
-			LV_Add(iconx, v.SequenceID, v.Name, v.Pattern, v.XCoord, v.YCoord, v.Width, v.Height)
+			LV_Add(iconx, v.SequenceID, v.Name, v.Pattern, v.XCoord, v.YCoord, v.Width, v.Height, aotFlag)
 	}
 	adjustColumnWidths()
 }
