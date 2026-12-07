@@ -19,7 +19,6 @@ fileVersion = 3.0.17
 admin()
 
 FileCreateDir, %A_ScriptDir%/assets
-FileInstall, assets/new.png, assets/new.png, 1
 
 #Include %A_ScriptDir%\lib\class_log.ahk
 #Include %A_ScriptDir%\lib\class_utils.ahk
@@ -39,8 +38,6 @@ WinArray := getSavedWindows()
 ProfileWinArray := getProfileWinArray(sets.ActiveProfile)
 ; editBtn := new ImageButton("btnEdit", "Static2", "edit.png")
 ; remove := new ImageButton("btnRemove", "Static2", "remove.png")
-addNew := new ImageButton("btnAddNew", "Static2", "new.png")
-imgButtons := {"new":addNew, "remove":remove, "edit":editBtn}
 { ; main gui
 	imgListId := IL_Create(4)
 	IL_Add(imgListId, "assets/play.ico")
@@ -53,10 +50,9 @@ imgButtons := {"new":addNew, "remove":remove, "edit":editBtn}
 	Gui, Font, s15, Segoe UI
 	Gui, Add, Text, Section w855, Winperio
 	Gui, Font, s9, Segoe UI
-	; Gui, Add, Button, w50 ym gShowAddNew vbtnAddNew, Add
+	Gui, Add, Button, w30 ym gShowAddNew vbtnAddNew, +
 	; Gui, Add, Picture, w30 h30 ys gEdit vbtnEdit, % imgButtons["edit"].path
 	; Gui, Add, Picture, w30 h30 ys gRemove vbtnRemove, % imgButtons["remove"].path
-	Gui, Add, Picture, w30 h30 ys gShowAddNew vbtnAddNew, % imgButtons["new"].path
 	Gui, Add, ListView, Section xm r15 AltSubmit gSelectedItem vListSelection w%defaultWidth%, ID|Name|Pattern|X|Y|W|H|AOT
 	Gui, Add, Text, xm vlblCurrentProfile w500, % "Current Profile: " sets.ActiveProfile
 	; Gui, Add, Button, Section Disabled gRemove vbtnRemove, Remove
@@ -181,11 +177,9 @@ if (A_IsAdmin) {
 }
 mainWindowTitle := "Winperio" isAdminFlag
 Gui, Show, AutoSize Center, % mainWindowTitle
-WinGet, winperioHwnd, ID, Winperio
 SetTimer, GetActiveWin, 1000
 SetTimer, WatchWin, 1000
 SetTimer, WatchWin, Off
-SetTimer, GetMouse, 100
 ;~ SetTimer, CheckVersion, 100
 ;~ gosub, DataFetch
 RegRead, isRunningOnStartup, HKCU, % "Software\Microsoft\Windows\CurrentVersion\Run", % "Winperio"
@@ -1163,25 +1157,6 @@ CheckVersion:
 	}
 	return
 }
-GetMouse:
-{
-	MouseGetPos, x, y, w, cid, 1
-	if (w = winperioHwnd) {
-		for k, v in imgButtons
-			setHover(cid,v)
-	}
-	return
-}
-setHover(cid,h) {
-	if (cid = h.ctlName and h.hover == false) {
-			GuiControl,_Main_:, % h.name, % "*w32 *h32 " h.path
-			h.hover := true
-		} else if (cid != h.ctlName and h.hover == true) {
-			GuiControl,_Main_:, % h.name, % "*w30 *h30 " h.path
-			h.hover := false
-		}
-}
-
 admin() {
 	full_command_line := DllCall("GetCommandLine", "str")
 
