@@ -168,6 +168,7 @@ ProfileWinArray := getProfileWinArray(sets.ActiveProfile)
 
 	Menu, LVContextMenu, Add, Edit, ContextEdit
 	Menu, LVContextMenu, Add, Toggle Pause, ContextTogglePause
+	Menu, LVContextMenu, Add, Delete, ContextDelete
 }
 
 ;~ if (trayTipCount < 3)
@@ -347,18 +348,31 @@ Delete::
 	if (ctl == "SysListView321" and LV_GetCount("S") == 1) {
 		row := LV_GetNext(0, "F")
 		LV_GetText(itemId, row)
-		item := findItemById(itemId)
-		MsgBox, 4132, % "Winperio - Delete", % "Are you sure you want to delete the following entry?`n`n" item.Pattern
-		IfMsgBox, Yes
-		{
-			sets.DeleteWindow(item)
-			populateGlobalArrays(profile)
-			populateListView()
-		}
+		deleteItem(itemId)
 	}
 	return
 }
 #If
+ContextDelete:
+{
+	Gui, _Main_:Default
+	LV_GetText(itemId, selectedRow, 1)
+	deleteItem(itemId)
+	return
+}
+deleteItem(itemId) {
+	global sets, profile
+	item := findItemById(itemId)
+	if (!item)
+		return
+	MsgBox, 4132, % "Winperio - Delete", % "Are you sure you want to delete the following entry?`n`n" item.Pattern
+	IfMsgBox, Yes
+	{
+		sets.DeleteWindow(item)
+		populateGlobalArrays(profile)
+		populateListView()
+	}
+}
 TogglePause:
 {
 	Gui, _Main_:Default
@@ -411,6 +425,7 @@ EditSelectedItem:
 	Gui, Show, AutoSize Center, Winperio - Edit
 	selectMode := 1
 	; SetTimer, WatchWinEdit, 100
+	SetTimer, WatchWin, Off
 	SetTimer, GetActiveWin, Off
 	return
 }
@@ -456,6 +471,7 @@ EditCancel:
 	Gui, _Edit_:Hide
 	selectMode := 0
 	;~ SetTimer, WatchWinEdit, Off
+	SetTimer, WatchWin, Off
 	resetEditGui("")
 	SetTimer, GetActiveWin, On
 	return
@@ -726,7 +742,7 @@ WatchWin:
 	WinGetClass, winClass, %watchingWindow%
 	WinGetPos, winX, winY, winW, winH, %watchingWindow%
 	; regExEsc(watchingWindow " ahk_class " winClass " ahk_exe " winProc)
-	if (watchingWindow != "Winperio" and watchingWindow != "Winperio - Add") {
+	if (watchingWindow != "Winperio" and watchingWindow != "Winperio - Add" and watchingWindow != "Winperio - Edit") {
 		Log.Write("Active Window: " watchingWindow)
 		t := ""
 		Log.Write("cbxActiveTitle: " cbxActiveTitle)
