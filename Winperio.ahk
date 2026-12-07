@@ -617,7 +617,7 @@ SaveCoords:
 		MsgBox, 4144, Winperio 2.0, % "Please create a profile first before adding to Winperio.`n`nYou can create a profile by going to the Profiles menu and selecting ""Manage Profiles"""
 		return
 	}
-	sequence := new Guid().Small
+	sequence := new Guid().SmallGuid()
 	if (sequence == "") {
 		MsgBox, No sequence!
 		ExitApp
