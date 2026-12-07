@@ -1,7 +1,7 @@
 #SingleInstance, Force
 #Persistent
-fileVersion = 3.0.17
-;@Ahk2Exe-SetFileVersion 3.0.17
+fileVersion = 3.0.18
+;@Ahk2Exe-SetFileVersion 3.0.18
 ;@Ahk2Exe-SetProductVersion 3
 ;@Ahk2Exe-SetName Winperio
 ;@Ahk2Exe-SetProductName Winperio
