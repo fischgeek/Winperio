@@ -52,7 +52,7 @@ class Settings {
   SaveProfiles() {
     for k, v in this.Profiles
       saveString .= v ","
-    StringTrimRight, saveString, saveString, 1
+    saveString := SubStr(saveString, 1, -1)
     IniWrite, % saveString, % this.ConfigFile, Settings, Profiles
   }
   SetActiveProfile(profile) {
@@ -70,21 +70,21 @@ class Settings {
   cleanString(list) {
     Loop,
     {
-      StringLeft, lChar, list, 1
+      lChar := SubStr(list, 1, 1)
       if (lChar = ",")
-        StringTrimLeft, list, list, 1
+        list := SubStr(list, 2)
       else
         break
     }
     Loop,
     {
-      StringRight, rChar, list, 1
+      rChar := SubStr(list, 0)
       if (rChar = ",")
-        StringTrimRight, list, list, 1
+        list := SubStr(list, 1, -1)
       else
         break
     }
-    StringReplace, list, list, `,`,, `,, All
+    list := StrReplace(list, ",,", ",")
     return, list
   }
 }
