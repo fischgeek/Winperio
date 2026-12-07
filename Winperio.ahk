@@ -189,6 +189,7 @@ SetTimer, GetMouse, 100
 ;~ SetTimer, CheckVersion, 100
 ;~ gosub, DataFetch
 RegRead, isRunningOnStartup, HKCU, % "Software\Microsoft\Windows\CurrentVersion\Run", % "Winperio"
+startToggle := (isRunningOnStartup != "") ? "on" : "off"
 if (isRunningOnStartup != "") {
 	Menu, FileMenu, Check, Run on startup
 }
