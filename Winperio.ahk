@@ -687,6 +687,9 @@ GetActiveWin:
 
 		for k, v in ProfileWinArray {
 			r := RegExMatch(fullyMatchableName, "i)" v.Pattern)
+			if (!v.UseClass && !v.UseProcess) {
+				Log.Write("DEBUG title-only: pattern=[" v.Pattern "] fullyMatchableName=[" fullyMatchableName "] r=" r)
+			}
 
 			if (r > 0 && !v.IsPaused) {
 				if (wasShift && WinActive("ahk_id " id)) {
